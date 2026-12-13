@@ -8,41 +8,41 @@ The following software is required to fully utilize the configurations provided 
 
 *   **Mangowm**: The default tiling window manager.
 *   **Hyprland**: Alternative tiling window manager.
-*   **xdg-desktop-portal-wlr**: `ScreenCast`/`Screenshot` portal backend for wlroots-based compositors, required for screensharing.
-*   **PipeWire** and **WirePlumber**
-*   **xdg-desktop-portal-gtk**: default portal dialog backend (file chooser) on Mango.
+*   **xdg-desktop-portal-wlr**: A portal required for screensharing.
+*   **PipeWire**, **WirePlumber**: Audio and video server and policy manager.
+*   **xdg-desktop-portal-gtk**: Default portal dialog backend (file chooser) on Mango.
 *   **Waybar**: Status bar.
 *   **jq**: JSON for Waybar modules on Mango and helper scripts.
-*   **Grim** and **Slurp**: screen capture and region selection on Mango.
-*   **wl-clipboard**: copy screenshots to the clipboard.
-*   **wl-clip-persist**: keeps the clipboard after the owning program exits.
+*   **Grim**, **Slurp**: Screen capture and region selection on Mango.
+*   **wl-clipboard**: Copy screenshots to the clipboard.
+*   **wl-clip-persist**: Keeps the clipboard after the owning program exits.
 *   **SwayNC**: Notification daemon.
-*   **Rofi**: Application launcher.
+*   **Rofi**, **rofi-calc**, **rofi-emoji**: Application launcher and its plugins.
 *   **Awww**: Wallpaper daemon.
 *   **Hypridle**: Idle management daemon.
-*   **Swayidle** and **wlopm**: idle handling and monitor power-off on Mango.
+*   **Swayidle**, **wlopm**: Idle handling and monitor power-off on Mango.
 *   **Polkit-Gnome**: Authentication agent.
 *   **Gnome Keyring**: Secrets management.
 *   **Wlogout**: Logout menu.
 *   **Hyprshot**: Screenshot utility.
 *   **Hyprpicker**: Color picker.
-*   **Wob**: Wayland Overlay Bar (for volume/brightness indicators).
+*   **Wob**: "Wayland Overlay Bar", for volume/brightness indicators.
 *   **Wljoywake**: Prevent sleep on controller input.
 *   **NM-Applet**: Network Manager system tray applet.
 *   **Blueman**: Bluetooth manager.
-*   **Udiskie**: removable disk automounting.
+*   **Udiskie**: Removable disk automounting.
 *   **Brightnessctl**: Screen brightness control.
 *   **Playerctl**: Media playback control.
 * 	**gsimplecal**: Calendar.
 *   **Imagepicker**: Front-end for the wallpaper selector script. (https://github.com/Disklo/imagepicker)
 *   **obs-cmd**: Command line tool for controlling OBS Studio.
-*   **xdg-terminal-exec**: default terminal for applications.
+*   **xdg-terminal-exec**: Default terminal for applications.
 *   **Foot**: Terminal emulator.
 *   **Fish**: Shell.
 *   **Starship**: Cross-shell prompt.
 *   **Thunar**: File manager.
 *   **Tumbler**: Thumbnail generator for Thunar.
-*   **VS Code**: code editor (pinned in rofi, manual theme below).
+*   **VS Code**: Code editor.
 *   **Micro**: Terminal text editor.
 *   **Btop++**: Resource monitor.
 *   **Fastfetch**: System information fetcher.

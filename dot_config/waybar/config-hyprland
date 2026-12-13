@@ -1,0 +1,23 @@
+// -----------------------------------------------------------------------------
+// Waybar configuration for Hyprland
+// includes config (shared mango base), replaces only the workspace modules
+// mango_workspaces.sh exits at once outside mangowm, a numeric restart-interval
+// would respawn all 10 scripts in a loop (100% CPU, bar never draws)
+// waybar 0.15 needs -s explicitly, it does not derive the style name from -c
+// -----------------------------------------------------------------------------
+{
+    "include": ["~/.config/waybar/config"],
+
+    "modules-left": [
+        "hyprland/workspaces",
+        //"hyprland/submap",   // shows e.g. the "resize" submap while active
+        "temperature"
+    ],
+
+    // no on-scroll in waybar 0.15, scrolling is bound in hypr keybinds.lua
+    // empty workspaces stay visible, dimmed in style-hyprland.css, unlike mango tags
+    "hyprland/workspaces": {
+        "format": "{id}",
+        "tooltip": false
+    }
+}

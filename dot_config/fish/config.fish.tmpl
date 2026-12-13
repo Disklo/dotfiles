@@ -1,0 +1,9 @@
+source ~/.config/fish/cachyos-config.fish
+{{ if (stat (joinPath .chezmoi.homeDir ".config/fish/local.fish")) -}}
+source ~/.config/fish/local.fish
+{{- end }}
+
+starship init fish | source
+zoxide init fish | source
+set -gx TERMINAL foot
+set -gx QT_QPA_PLATFORMTHEME qt6ct

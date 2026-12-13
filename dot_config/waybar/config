@@ -1,0 +1,252 @@
+{
+    // -------------------------------------------------------------------------
+    // Global configuration
+    // -------------------------------------------------------------------------
+
+    "reload_style_on_change": true,
+    "layer": "bottom",
+
+    "position": "top",
+
+    //"height": 20,
+
+    "margin-left": 0,
+    "margin-bottom": 0,
+    "margin-right": 0,
+
+    "spacing": 0, // Gaps between modules are handled in style.css (keeps workspace tags flush)
+
+    "modules-left": [
+        "custom/ws1",
+        "custom/ws2",
+        "custom/ws3",
+        "custom/ws4",
+        "custom/ws5",
+        "custom/ws6",
+        "custom/ws7",
+        "custom/ws8",
+        "custom/ws9",
+        "custom/ws10",
+        //"hyprland/submap",
+        "temperature"
+    ],
+    "modules-right": [
+        "clock",
+        "memory",
+        "cpu",
+        "wireplumber",
+        "tray",
+        "custom/notification",
+        "custom/power"
+    ],
+
+    "temperature": {
+        // "thermal-zone": 1,
+        "interval": 4,
+        //"hwmon-path": "/sys/class/hwmon/hwmon3/temp1_input",
+        "critical-threshold": 80,
+        // "format-critical": " {temperatureC}°C",
+        "format-critical": "  {temperatureC}°C",
+        "format": "{icon}  {temperatureC}°C",
+        "format-icons": ["", "", ""],
+        "max-length": 7,
+        "min-length": 7,
+        "on-click": "xsensors"
+    },
+
+    "memory": {
+        "interval": 30,
+        "format": "  {used:0.2f} / {total:0.0f} GB",
+        "on-click": "foot -e btop"
+    },
+
+
+    // -------------------------------------------------------------------------
+    // Workspaces (mangowm tags)
+    // tags via mmsg IPC, waybar has no working mango module (native mango/workspaces needs a mango-aware build)
+    // restart-interval 0, the watcher resubscribes itself and must not be respawned
+    // shared base for config-hyprland, which includes this file and swaps in hyprland/workspaces
+    // on a mango-aware waybar, switch to the native module and adapt #custom-ws* selectors in style.css to #workspaces
+
+    // -------------------------------------------------------------------------
+    "custom/ws1": {
+        "exec": "~/.config/waybar/modules/mango_workspaces.sh 1",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "restart-interval": 0,
+        "tooltip": false,
+        "on-click": "mmsg dispatch view,1",
+        "on-click-right": "mmsg dispatch tag,1",
+        "on-scroll-up": "mmsg dispatch viewtoright_have_client",
+        "on-scroll-down": "mmsg dispatch viewtoleft_have_client"
+    },
+    "custom/ws2": {
+        "exec": "~/.config/waybar/modules/mango_workspaces.sh 2",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "restart-interval": 0,
+        "tooltip": false,
+        "on-click": "mmsg dispatch view,2",
+        "on-click-right": "mmsg dispatch tag,2",
+        "on-scroll-up": "mmsg dispatch viewtoright_have_client",
+        "on-scroll-down": "mmsg dispatch viewtoleft_have_client"
+    },
+    "custom/ws3": {
+        "exec": "~/.config/waybar/modules/mango_workspaces.sh 3",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "restart-interval": 0,
+        "tooltip": false,
+        "on-click": "mmsg dispatch view,3",
+        "on-click-right": "mmsg dispatch tag,3",
+        "on-scroll-up": "mmsg dispatch viewtoright_have_client",
+        "on-scroll-down": "mmsg dispatch viewtoleft_have_client"
+    },
+    "custom/ws4": {
+        "exec": "~/.config/waybar/modules/mango_workspaces.sh 4",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "restart-interval": 0,
+        "tooltip": false,
+        "on-click": "mmsg dispatch view,4",
+        "on-click-right": "mmsg dispatch tag,4",
+        "on-scroll-up": "mmsg dispatch viewtoright_have_client",
+        "on-scroll-down": "mmsg dispatch viewtoleft_have_client"
+    },
+    "custom/ws5": {
+        "exec": "~/.config/waybar/modules/mango_workspaces.sh 5",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "restart-interval": 0,
+        "tooltip": false,
+        "on-click": "mmsg dispatch view,5",
+        "on-click-right": "mmsg dispatch tag,5",
+        "on-scroll-up": "mmsg dispatch viewtoright_have_client",
+        "on-scroll-down": "mmsg dispatch viewtoleft_have_client"
+    },
+    "custom/ws6": {
+        "exec": "~/.config/waybar/modules/mango_workspaces.sh 6",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "restart-interval": 0,
+        "tooltip": false,
+        "on-click": "mmsg dispatch view,6",
+        "on-click-right": "mmsg dispatch tag,6",
+        "on-scroll-up": "mmsg dispatch viewtoright_have_client",
+        "on-scroll-down": "mmsg dispatch viewtoleft_have_client"
+    },
+    "custom/ws7": {
+        "exec": "~/.config/waybar/modules/mango_workspaces.sh 7",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "restart-interval": 0,
+        "tooltip": false,
+        "on-click": "mmsg dispatch view,7",
+        "on-click-right": "mmsg dispatch tag,7",
+        "on-scroll-up": "mmsg dispatch viewtoright_have_client",
+        "on-scroll-down": "mmsg dispatch viewtoleft_have_client"
+    },
+    "custom/ws8": {
+        "exec": "~/.config/waybar/modules/mango_workspaces.sh 8",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "restart-interval": 0,
+        "tooltip": false,
+        "on-click": "mmsg dispatch view,8",
+        "on-click-right": "mmsg dispatch tag,8",
+        "on-scroll-up": "mmsg dispatch viewtoright_have_client",
+        "on-scroll-down": "mmsg dispatch viewtoleft_have_client"
+    },
+    "custom/ws9": {
+        "exec": "~/.config/waybar/modules/mango_workspaces.sh 9",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "restart-interval": 0,
+        "tooltip": false,
+        "on-click": "mmsg dispatch view,9",
+        "on-click-right": "mmsg dispatch tag,9",
+        "on-scroll-up": "mmsg dispatch viewtoright_have_client",
+        "on-scroll-down": "mmsg dispatch viewtoleft_have_client"
+    },
+    "custom/ws10": {
+        "exec": "~/.config/waybar/modules/mango_workspaces.sh 10",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "restart-interval": 0,
+        "tooltip": false,
+        "on-click": "mmsg dispatch view,10",
+        "on-click-right": "mmsg dispatch tag,10",
+        "on-scroll-up": "mmsg dispatch viewtoright_have_client",
+        "on-scroll-down": "mmsg dispatch viewtoleft_have_client"
+    },
+
+    "custom/power": {
+        "format": " 󰐥 ",
+        "tooltip": false,
+        "on-click": "wlogout"
+    },
+
+    "clock": {
+        "format": "  {:%H:%M   %e %b}",
+        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
+        "today-format": "<b>{}</b>",
+        "on-click": "gsimplecal"
+    },
+
+    "cpu": {
+        "interval": 1,
+        "format": "{max_frequency}GHz <span> {usage}%</span>",
+        "max-length": 13,
+        "min-length": 13,
+        "on-click": "foot -e btop"
+    },
+
+    "wireplumber": {
+        "on-click": "pavucontrol",
+        "on-click-right": "amixer sset Master toggle 1>/dev/null",
+        //on-click: "${wpctl} set-mute @DEFAULT_AUDIO_SINK@ toggle";
+        //on-scroll-down: "${wpctl} set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 0.04+";
+        //on-scroll-up: "${wpctl} set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 0.04-";
+        "format": "<span foreground='#fab387'>{icon}</span>  {volume}%",
+        "format-muted": " ",
+        "format-source": "",
+        "format-source-muted": "",
+        //"format-muted": "<span foreground='#fab387'> </span>",
+        //"format-icons": [ "<span foreground='#fab387'></span>" ]
+        "format-icons": {
+            "headphone": " ",
+            "hands-free": " ",
+            "headset": " ",
+            "phone": " ",
+            "portable": " ",
+            "car": " ",
+            "default": [" ", " ", " "]
+        },
+    },
+
+    "tray": {
+        "icon-size": 15,
+        "spacing": 5
+    },
+
+    "custom/notification": {
+        "tooltip": false,
+        "format": "{icon}",
+        "format-icons": {
+            "notification": "<span foreground='red'><sup></sup></span>",
+            "none": "",
+            "dnd-notification": "<span foreground='red'><sup></sup></span>",
+            "dnd-none": "",
+            "inhibited-notification": "<span foreground='red'><sup></sup></span>",
+            "inhibited-none": "",
+            "dnd-inhibited-notification": "<span foreground='red'><sup></sup></span>",
+            "dnd-inhibited-none": ""
+        },
+        "return-type": "json",
+        "exec-if": "which swaync-client",
+        "exec": "swaync-client -swb",
+        "on-click": "swaync-client -t -sw",
+        "on-click-right": "swaync-client -d -sw",
+        "escape": true
+    }
+}

@@ -1,0 +1,11 @@
+backups/
+backups/**
+dot_config/hypr/config/local.conf
+dot_config/micro/buffers/
+dot_config/micro/buffers/**
+dot_config/fish/local.fish
+dot_config/fish/conf.d/local.fish
+dot_config/micro/backups/**
+dot_local/share/backgrounds/**
+dot_config/fish/fish_variables
+dot_config/fish/completions/**

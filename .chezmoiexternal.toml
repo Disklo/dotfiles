@@ -1,0 +1,4 @@
+[".local/share/backgrounds"]
+    type = "git-repo"
+    url = "https://github.com/Disklo/backgrounds.git"
+    refreshPeriod = "168h"

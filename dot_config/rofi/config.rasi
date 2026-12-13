@@ -1,0 +1,143 @@
+* {
+	font: "JetBrainsMono Nerd Font 14px";
+	base:                 #3C3836;
+	text:                 #D4BE98;
+	border:               #FFC300;
+	selection-background: #bdae93;
+	selected-text:        #3C3836;
+	match:                #A8B565;
+	selection-match:      #EA6962;
+	placeholder:          rgba(212, 190, 152, 50%);
+}
+
+window {
+	location:         center;
+	anchor:           center;
+	width:            422px;
+	padding:          10px;
+	border:           1px;
+	border-color:     var(border);
+	border-radius:    5px;
+	background-color: rgba(60, 56, 54, 90%);
+}
+
+mainbox {
+	padding:  0;
+	border:   0;
+	spacing:  10px;
+	children: [ "inputbar", "mode-switcher", "listview", "message" ];
+}
+
+mode-switcher {
+	padding: 0px 14px;
+	spacing: 0px;
+	border:  0;
+}
+
+button {
+	padding:          6px 0px;
+	border:           0;
+	cursor:           pointer;
+	background-color: transparent;
+	text-color:       var(text);
+}
+
+button selected,
+button selected.normal {
+	background-color: var(selection-background);
+	text-color:       var(selected-text);
+}
+
+message {
+	padding:    0px 14px;
+	border:     0;
+	font:       "JetBrainsMono Nerd Font 11px";
+	text-color: var(placeholder);
+}
+
+textbox {
+	text-color: var(placeholder);
+	highlight:  bold rgba(212, 190, 152, 50%);
+}
+
+inputbar {
+	background-color: transparent;
+	padding:          10px;
+	spacing:          0px;
+	children:         [ "entry" ];
+}
+
+entry {
+	background-color:  transparent;
+	padding:           0px;
+	placeholder:       " Search...";
+	placeholder-color: var(placeholder);
+	text-color:        var(text);
+	cursor-color:      var(text);
+	cursor-width:      2px;
+}
+
+listview {
+	padding:      0;
+	border:       0;
+	scrollbar:    false;
+	spacing:      0px;
+	lines:        12;
+	layout:       vertical;
+	fixed-height: true;
+}
+
+element {
+	padding: 0px 0px 0px 14px;
+	spacing: 14px;
+	cursor:  pointer;
+	border:  0;
+}
+
+element normal.normal,
+element normal.urgent,
+element normal.active,
+element alternate.normal,
+element alternate.urgent,
+element alternate.active {
+	background-color: transparent;
+	text-color:       var(text);
+}
+
+element selected.normal,
+element selected.urgent,
+element selected.active {
+	background-color: var(selection-background);
+	text-color:       var(selected-text);
+	border-radius:    0px;
+}
+
+element-icon {
+	size:       16px;
+	text-color: inherit;
+}
+
+element-text {
+	padding:    4px 0px;
+	text-color: inherit;
+	highlight:  bold #A8B565;
+	tab-stops:  [336px];
+}
+
+configuration {
+	show-icons:       true;
+	modes:            "apps,calc,emoji,search";
+	disable-history:  true;
+	kb-custom-1:      "Alt+p";
+	kb-custom-2:      "Alt+Up";
+	kb-custom-3:      "Alt+Down";
+
+	calc {
+		no-history:   true;
+		calc-command: "echo -n '{result}' | wl-copy";
+	}
+}
+
+drun {
+	fallback-icon: "application-x-executable";
+}

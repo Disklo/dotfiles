@@ -1,0 +1,487 @@
+#!/usr/bin/env -S python3 -S
+"""Rofi script mode: app launcher, pinned first (pinned.conf), then alphabetical, no history.
+Enter launches, Alt+p pins/unpins, Alt+Up/Down reorders pinned, typed text with no match runs as shell command.
+Desktop metadata cached in ~/.cache/rofi/apps-cache.json, re-parsed only when a .desktop file changes.
+"""
+
+import json
+import os
+import sys
+import time
+
+CONF_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "rofi")
+PINNED_FILE = os.path.join(CONF_DIR, "pinned.conf")
+CACHE_FILE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "rofi", "apps-cache.json")
+PIN_ICON_DIR = os.path.join(os.path.dirname(CACHE_FILE), "pinned-icons")
+META_PATH = os.path.join(PIN_ICON_DIR, "meta.json")
+DRAG_FILE = os.path.join(os.path.dirname(CACHE_FILE), "apps-drag")
+DRAG_TIMEOUT = 1.5  # seconds: presses within this window keep moving the same app
+SCRIPT_PATH = os.path.abspath(__file__)
+PIN_GLYPH = "\uf08d"  # nerd-font thumbtack
+
+
+def data_dirs():
+    dirs = [os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))]
+    dirs += [d for d in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") if d.strip()]
+    return dirs
+
+
+def parse_desktop(path):
+    info = {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            in_main = False
+            for line in fh:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.startswith("["):
+                    in_main = line == "[Desktop Entry]"
+                    continue
+                if not in_main or "=" not in line:
+                    continue
+                key, _, val = line.partition("=")
+                key = key.strip()
+                if key in ("Name", "Exec", "Icon", "Terminal", "NoDisplay", "Hidden", "TryExec", "Path") and key not in info:
+                    info[key] = val.strip()
+    except OSError:
+        return None
+    if info.get("NoDisplay", "").lower() == "true" or info.get("Hidden", "").lower() == "true":
+        return None
+    if "Name" not in info or "Exec" not in info:
+        return None
+    tryexec = info.get("TryExec")
+    if tryexec:
+        import shutil
+        if shutil.which(tryexec) is None:
+            return None
+    return {
+        "name": info["Name"],
+        "icon": info.get("Icon", ""),
+        "exec": info["Exec"],
+        "workdir": info.get("Path", ""),
+        "terminal": info.get("Terminal", "").lower() == "true",
+    }
+
+
+def strip_field_codes(s):
+    out = []
+    i = 0
+    n = len(s)
+    while i < n:
+        c = s[i]
+        if c == "%" and i + 1 < n:
+            nxt = s[i + 1]
+            if nxt == "%":
+                out.append("%")
+                i += 2
+                continue
+            if ("a" <= nxt <= "z") or ("A" <= nxt <= "Z"):
+                i += 2
+                continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def scan_desktop_files():
+    """Map app_id -> .desktop path, honoring XDG data dir precedence."""
+    found = {}
+    for base in data_dirs():
+        appdir = os.path.join(base, "applications")
+        if not os.path.isdir(appdir):
+            continue
+        for root, _, files in os.walk(appdir):
+            for fn in files:
+                if fn.endswith(".desktop"):
+                    path = os.path.join(root, fn)
+                    rel = os.path.relpath(path, appdir)[:-len(".desktop")]
+                    found.setdefault(rel.replace(os.sep, "-"), path)
+    return found
+
+
+def load_cache():
+    try:
+        with open(CACHE_FILE, encoding="utf-8") as fh:
+            cache = json.load(fh)
+        if isinstance(cache, dict) and cache.get("v") == 2 and isinstance(cache.get("apps"), dict):
+            return cache
+    except (OSError, ValueError):
+        pass
+    return {"v": 2, "apps": {}}
+
+
+def save_cache(cache):
+    try:
+        os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
+        with open(CACHE_FILE, "w", encoding="utf-8") as fh:
+            json.dump(cache, fh)
+    except OSError:
+        pass
+
+
+def collect_apps():
+    cache = load_cache()
+    entries = cache["apps"]
+    apps = {}
+    changed = False
+    found = scan_desktop_files()
+    for app_id, path in found.items():
+        try:
+            st = os.stat(path)
+        except OSError:
+            continue
+        key = f"{st.st_mtime_ns}:{st.st_size}"
+        ent = entries.get(app_id)
+        if ent and ent.get("src") == path and ent.get("key") == key:
+            data = ent.get("d")
+        else:
+            data = parse_desktop(path)
+            if data is None:
+                data = {}
+            entries[app_id] = {"src": path, "key": key, "d": data}
+            changed = True
+        if data:
+            apps[app_id] = data
+    for app_id in [a for a in entries if a not in found]:
+        del entries[app_id]
+        changed = True
+    if changed:
+        save_cache(cache)
+    return apps
+
+
+def read_pinned():
+    try:
+        with open(PINNED_FILE, encoding="utf-8") as fh:
+            ids = []
+            for line in fh:
+                line = line.strip()
+                if line and not line.startswith("#") and line not in ids:
+                    ids.append(line)
+            return ids
+    except OSError:
+        return []
+
+
+def write_pinned(ids):
+    os.makedirs(CONF_DIR, exist_ok=True)
+    with open(PINNED_FILE, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(ids) + ("\n" if ids else ""))
+
+
+def read_drag():
+    """App id of the app being reordered, if the last move was recent."""
+    try:
+        with open(DRAG_FILE, encoding="utf-8") as fh:
+            app_id, ts = fh.read().splitlines()[:2]
+        if time.time() - float(ts) <= DRAG_TIMEOUT:
+            return app_id
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def write_drag(app_id):
+    try:
+        os.makedirs(os.path.dirname(DRAG_FILE), exist_ok=True)
+        with open(DRAG_FILE, "w", encoding="utf-8") as fh:
+            fh.write(f"{app_id}\n{time.time()}\n")
+    except OSError:
+        pass
+
+
+def spawn(cmd, cwd=None):
+    import subprocess
+    subprocess.Popen(
+        cmd,
+        cwd=cwd,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+def sanitize(name):
+    return "".join(c if c.isalnum() or c in "-._" else "_" for c in name)
+
+
+def pinned_icon_png(icon):
+    return os.path.join(PIN_ICON_DIR, sanitize(icon) + ".png") if icon else None
+
+
+def gtk_icon_theme():
+    for cfg in (
+        os.path.expanduser("~/.config/gtk-4.0/settings.ini"),
+        os.path.expanduser("~/.config/gtk-3.0/settings.ini"),
+        os.path.expanduser("~/.gtkrc-2.0"),
+    ):
+        try:
+            with open(cfg, encoding="utf-8", errors="replace") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if line.startswith("gtk-icon-theme-name"):
+                        val = line.partition("=")[2].strip().strip('"')
+                        if val:
+                            return val
+        except OSError:
+            continue
+    return "hicolor"
+
+
+def find_icon_index():
+    """Walk the icon theme once and map icon name -> absolute file path.
+
+    Prefers PNGs near 48px, then SVGs (rasterized later), then anything else.
+    Icons placed directly in an icon root (not inside a theme) are explicit
+    user additions and take priority over themes.
+    """
+    theme = gtk_icon_theme()
+    bases = [os.path.expanduser("~/.local/share/icons"), os.path.expanduser("~/.icons")]
+    bases += [os.path.join(d, "icons") for d in data_dirs() if d]
+    idx = {}
+    for base in bases:
+        if not os.path.isdir(base):
+            continue
+        for fn in os.listdir(base):
+            stem, ext = os.path.splitext(fn)
+            if ext.lower() not in (".png", ".svg", ".xpm"):
+                continue
+            idx.setdefault(stem, (0, os.path.join(base, fn)))
+    for t in (theme, "hicolor", "Adwaita"):
+        best = {}
+        for base in bases:
+            root = os.path.join(base, t)
+            if not os.path.isdir(root):
+                continue
+            for dirpath, _, files in os.walk(root):
+                rel = os.path.relpath(dirpath, root)
+                size = None
+                for token in rel.split(os.sep):
+                    if token and token[0].isdigit():
+                        try:
+                            size = int(token.lower().split("x")[0])
+                        except ValueError:
+                            pass
+                        break
+                for fn in files:
+                    stem, ext = os.path.splitext(fn)
+                    ext = ext.lower()
+                    if ext not in (".png", ".svg", ".xpm"):
+                        continue
+                    if ext == ".svg":
+                        score = 1
+                    elif size is not None:
+                        score = abs(size - 48)
+                    else:
+                        score = 500
+                    prev = best.get(stem)
+                    if prev is None or score < prev[0]:
+                        best[stem] = (score, os.path.join(dirpath, fn))
+        # higher-priority themes always win; size only breaks ties within a theme
+        for k, v in best.items():
+            idx.setdefault(k, v)
+    return {k: v[1] for k, v in idx.items()}
+
+
+def gen_pinned_icon(icon, index):
+    src = index.get(icon)
+    if not src:
+        return False
+    out = pinned_icon_png(icon)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    tmp = out + ".tmp"
+    try:
+        if src.lower().endswith(".svg"):
+            import subprocess
+            r = subprocess.run(
+                ["rsvg-convert", "-w", "48", "-h", "48", src, "-o", tmp],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            ok = r.returncode == 0 and os.path.exists(tmp) and os.path.getsize(tmp) > 0
+        else:
+            import shutil
+            shutil.copyfile(src, tmp)
+            ok = os.path.getsize(tmp) > 0
+        if ok:
+            os.replace(tmp, out)
+            return True
+    except OSError:
+        pass
+    try:
+        os.unlink(tmp)
+    except OSError:
+        pass
+    return False
+
+
+def gen_all_icons():
+    """One-shot background job: rasterize every app icon to a small PNG."""
+    apps = collect_apps()
+    theme = gtk_icon_theme()
+    os.makedirs(PIN_ICON_DIR, exist_ok=True)
+    try:
+        with open(META_PATH, encoding="utf-8") as fh:
+            meta = json.load(fh)
+    except (OSError, ValueError):
+        meta = {}
+    if meta.get("theme") != theme:
+        import shutil
+        shutil.rmtree(PIN_ICON_DIR, ignore_errors=True)
+        os.makedirs(PIN_ICON_DIR, exist_ok=True)
+        meta = {}
+    index = find_icon_index()
+    failed = set(meta.get("failed", []))
+    todo = sorted(
+        {
+            app["icon"]
+            for app in apps.values()
+            if app["icon"] and not os.path.isabs(app["icon"])
+            and not os.path.exists(pinned_icon_png(app["icon"]))
+            and app["icon"] not in failed
+        }
+    )
+    if todo:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            for icon, ok in zip(todo, ex.map(lambda i: gen_pinned_icon(i, index), todo)):
+                if ok:
+                    failed.discard(icon)
+                else:
+                    failed.add(icon)
+    meta = {"theme": theme, "failed": sorted(failed)}
+    with open(META_PATH, "w", encoding="utf-8") as fh:
+        json.dump(meta, fh)
+
+
+def queue_icon_gen(missing):
+    """Queue the background rasterizer, but only if there is new work."""
+    try:
+        with open(META_PATH, encoding="utf-8") as fh:
+            failed = set(json.load(fh).get("failed", []))
+    except (OSError, ValueError):
+        failed = set()
+    if failed.issuperset(missing):
+        return
+    os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
+    lock = os.path.join(os.path.dirname(CACHE_FILE), "icons.lock")
+    spawn(["flock", "-n", lock, sys.executable, "-S", SCRIPT_PATH, "--gen-all-icons"])
+
+
+def launch(app):
+    """Run the desktop entry's Exec line directly.
+
+    Launching through gtk-launch/gio by app id does not work: GIO's desktop
+    file id is the file name itself (the id of org.telegram.desktop.desktop
+    is "org.telegram.desktop.desktop"), and gtk-launch only appends
+    ".desktop" when the name does not already end with it. The stripped app
+    id "org.telegram.desktop" therefore looks complete but matches no file:
+    gtk-launch fails with "no such application" and the app never starts.
+    Running Exec ourselves has no id lookup at all, and Path= is honored
+    via the cwd.
+    """
+    import shlex
+    import shutil
+
+    argv = shlex.split(strip_field_codes(app["exec"]))
+    if not argv:
+        return
+    cwd = app.get("workdir") or None
+    if app["terminal"]:
+        term = shutil.which("rofi-sensible-terminal")
+        if term:
+            spawn([term, "-e"] + argv, cwd=cwd)
+            return
+    spawn(argv, cwd=cwd)
+
+
+def emit_list(keep_id=None):
+    apps = collect_apps()
+    pinned = [p for p in read_pinned() if p in apps]
+    rest = sorted(
+        (a for a in apps if a not in pinned),
+        key=lambda i: apps[i]["name"].casefold(),
+    )
+    order = pinned + rest
+    print("\0prompt\x1fRun")
+    print("\0use-hot-keys\x1ftrue")
+    print("\0message\x1fAlt+p: pin · Alt+↑/↓: reorder")
+    if keep_id and keep_id in order:
+        # after pin/reorder, keep the selection on the affected app
+        print("\0keep-selection\x1ftrue")
+        print(f"\0new-selection\x1f{order.index(keep_id)}")
+    missing = set()
+    for app_id in order:
+        app = apps[app_id]
+        opts = []
+        icon = app["icon"]
+        if icon:
+            if os.path.isabs(icon):
+                opts.append(f"icon\x1f{icon}")
+            else:
+                png = pinned_icon_png(icon)
+                if png and os.path.exists(png):
+                    opts.append(f"icon\x1f{png}")
+                else:
+                    missing.add(icon)
+                    opts.append(f"icon\x1f{icon}")
+        opts.append(f"info\x1f{app_id}")
+        if app_id in pinned:
+            opts.append(f"display\x1f{app['name']}\t{PIN_GLYPH}")
+        print(app["name"] + "\0" + "\x1f".join(opts))
+    if missing:
+        queue_icon_gen(missing)
+
+
+def main():
+    if "--gen-all-icons" in sys.argv[1:]:
+        gen_all_icons()
+        return
+
+    retv = os.environ.get("ROFI_RETV", "0")
+    info = os.environ.get("ROFI_INFO", "")
+
+    if retv == "1":  # selection
+        if info:
+            apps = collect_apps()
+            if info in apps:
+                launch(apps[info])
+        return
+
+    if retv == "2":  # custom input: run as shell command
+        arg = sys.argv[1] if len(sys.argv) > 1 else ""
+        if arg.strip():
+            spawn(["sh", "-c", arg])
+        return
+
+    if retv == "10" and info:  # toggle pin
+        pinned = read_pinned()
+        if info in pinned:
+            pinned.remove(info)
+        else:
+            pinned.append(info)
+        write_pinned(pinned)
+        write_drag(info)
+        emit_list(info)
+        return
+    elif retv in ("11", "12") and info:  # move pinned up / down
+        # rofi keeps the selection at its row, repeated presses keep dragging the same app
+        target = read_drag() or info
+        pinned = read_pinned()
+        if target in pinned:
+            i = pinned.index(target)
+            j = i - 1 if retv == "11" else i + 1
+            if 0 <= j < len(pinned):
+                pinned[i], pinned[j] = pinned[j], pinned[i]
+                write_pinned(pinned)
+            write_drag(target)
+            emit_list(target)
+            return
+
+    emit_list()
+
+
+if __name__ == "__main__":
+    main()

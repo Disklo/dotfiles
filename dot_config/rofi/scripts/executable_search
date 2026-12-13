@@ -1,0 +1,254 @@
+#!/usr/bin/env bash
+# web search mode, !key query searches that engine, !key alone or Enter on an engine makes it the default
+# engines in ~/.config/rofi/search-engines.conf (key|Name|url)
+
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/rofi/search-engines.conf"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rofi/search-default"
+
+if [ ! -f "$CONF" ]; then
+	echo -en "\0message\x1fMissing config: $CONF"
+	exit 0
+fi
+
+default_key() {
+	local key
+	if [ -f "$CACHE" ]; then
+		key=$(cat "$CACHE" 2>/dev/null)
+		if engine_url "$key" >/dev/null 2>&1; then
+			printf '%s' "$key"
+			return
+		fi
+	fi
+	grep -v '^[[:space:]]*#' "$CONF" | grep -v '^[[:space:]]*$' | head -n1 | cut -d'|' -f1
+}
+
+engine_url() {
+	local key="$1" line
+	while IFS='|' read -r k _ url; do
+		[ "$k" = "$key" ] && { printf '%s' "$url"; return 0; }
+	done < <(grep -v '^[[:space:]]*#' "$CONF" | grep -v '^[[:space:]]*$')
+	return 1
+}
+
+set_default() {
+	mkdir -p "$(dirname "$CACHE")"
+	printf '%s' "$1" > "$CACHE"
+}
+
+urlencode() {
+	python3 -c 'import sys, urllib.parse; print(urllib.parse.quote_plus(sys.argv[1]))' "$1"
+}
+
+open_url() {
+	setsid xdg-open "$1" >/dev/null 2>&1 </dev/null &
+	disown
+}
+
+ICONCACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rofi/search-icons.txt"
+
+icon_theme_name() {
+	local cfg val
+	for cfg in "$HOME/.config/gtk-4.0/settings.ini" "$HOME/.config/gtk-3.0/settings.ini" "$HOME/.gtkrc-2.0"; do
+		[ -f "$cfg" ] || continue
+		val=$(sed -n 's/^[[:space:]]*gtk-icon-theme-name[[:space:]]*=[[:space:]]*//p' "$cfg" | head -n1 | tr -d '"')
+		[ -n "$val" ] && { printf '%s' "$val"; return; }
+	done
+	printf 'hicolor'
+}
+
+# Print "stem<TAB>path" for every icon in a theme root (svg > png > xpm).
+theme_icons() {
+	find "$1" -type f \( -iname '*.svg' -o -iname '*.png' -o -iname '*.xpm' \) -printf '%p\n' 2>/dev/null |
+		awk -F'\t' '
+		{
+			path = $0
+			n = path
+			sub(/.*\//, "", n)
+			stem = n
+			sub(/\.[^.]*$/, "", stem)
+			ext = n
+			sub(/.*\./, "", ext)
+			ext = tolower(ext)
+			r = (ext == "svg") ? 0 : (ext == "png") ? 1 : 2
+			print tolower(stem) "\t" r "\t" path
+		}' |
+		sort -t$'\t' -k1,1 -k2,2n |
+		awk -F'\t' '!seen[$1]++ { print $1 "\t" $3 }'
+}
+
+theme_icon_list() { # $1 = theme name
+	local base out=""
+	for base in "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons; do
+		[ -d "$base/$1" ] && out+=$(theme_icons "$base/$1")
+	done
+	printf '%s' "$out"
+}
+
+# Icons placed directly in an icon root (not inside a theme) are explicit
+# user additions and take priority over themes.
+loose_icons() {
+	local base out=""
+	for base in "$HOME/.local/share/icons" "$HOME/.icons"; do
+		[ -d "$base" ] || continue
+		find "$base" -maxdepth 1 -type f \( -iname '*.svg' -o -iname '*.png' -o -iname '*.xpm' \) -printf '%p\n' 2>/dev/null |
+			awk '{
+				n = $0
+				sub(/.*\//, "", n)
+				s = n
+				sub(/\.[^.]*$/, "", s)
+				e = tolower(n)
+				sub(/.*\./, "", e)
+				r = (e == "svg") ? 0 : (e == "png") ? 1 : 2
+				print tolower(s) "\t" r "\t" $0
+			}' | sort -t$'\t' -k1,1 -k2,2n |
+			awk -F'\t' '!seen[$1]++ { print $1 "\t" $3 }'
+	done
+	printf '%s' "$out"
+}
+
+resolve_first() { # $1 = icon list, $2.. = candidate names (priority order)
+	local list="$1" c hit
+	shift
+	for c in "$@"; do
+		[ -z "$c" ] && continue
+		hit=$(awk -F'\t' -v c="$c" '$1 == c { print $2; exit }' <<< "$list")
+		[ -n "$hit" ] && { printf '%s' "$hit"; return 0; }
+	done
+	return 1
+}
+
+engine_candidates() { # $1 key, $2 name
+	case "$1" in
+	g) printf 'google\ngoogle-chrome\ngoogle-chromium\nchromium' ;;
+	b) printf 'brave\nbrave-browser' ;;
+	sp) printf 'startpage' ;;
+	yt) printf 'youtube' ;;
+	gh) printf 'github' ;;
+	wp) printf 'wikipedia\nmediawiki' ;;
+	aw) printf 'arch-linux\narchlinux' ;;
+	esac
+	printf '%s\n%s\n' "$1" "$(printf '%s' "$2" | tr ' ' '-' | tr '[:upper:]' '[:lower:]')"
+}
+
+conf_hash() {
+	md5sum "$CONF" | cut -d' ' -f1
+}
+
+build_icon_cache() {
+	local tmp="$ICONCACHE.tmp" theme tl hl ll key name url path c
+	theme=$(icon_theme_name)
+	ll=$(loose_icons)
+	tl=$(theme_icon_list "$theme")
+	hl=$(theme_icon_list "hicolor")
+	{
+		printf 'meta\t%s\t%s\n' "$theme" "$(conf_hash)"
+		while IFS='|' read -r key name url; do
+			[ -z "$key" ] && continue
+			case "$key" in \#*) continue ;; esac
+			path=""
+			while IFS= read -r c; do
+				[ -z "$c" ] && continue
+				path=$(resolve_first "$ll" "$c") && break
+				path=$(resolve_first "$tl" "$c") && break
+				path=$(resolve_first "$hl" "$c") && break
+			done < <(engine_candidates "$key" "$name")
+			[ -n "$path" ] || path=NONE
+			printf '%s\t%s\n' "$key" "$path"
+		done < <(grep -v '^[[:space:]]*#' "$CONF" | grep -v '^[[:space:]]*$')
+		printf 'fallback\t%s\n' "$(
+			resolve_first "$tl" search edit-find application-x-executable ||
+				resolve_first "$hl" search edit-find application-x-executable ||
+				echo NONE
+		)"
+	} > "$tmp" && mv "$tmp" "$ICONCACHE"
+}
+
+ensure_icon_cache() {
+	[ -f "$ICONCACHE" ] || {
+		build_icon_cache
+		return
+	}
+	local m want
+	m=$(head -n1 "$ICONCACHE")
+	want=$(printf 'meta\t%s\t%s' "$(icon_theme_name)" "$(conf_hash)")
+	[ "$m" = "$want" ] || build_icon_cache
+}
+
+engine_icon() { # $1 = key, $2 = name; echoes path, NONE, or ""
+	ensure_icon_cache
+	awk -F'\t' -v k="$1" '$1 == k { print $2; exit }' "$ICONCACHE"
+}
+
+icon_fallback() {
+	ensure_icon_cache
+	awk -F'\t' '$1 == "fallback" { print $2; exit }' "$ICONCACHE"
+}
+
+emit_list() {
+	local def key name url marker icon fb
+	def=$(default_key)
+	echo -en "\0prompt\x1fWeb\n"
+	echo -en "\0message\x1f!key query\n"
+	fb=$(icon_fallback)
+	while IFS='|' read -r key name url; do
+		[ -z "$key" ] && continue
+		case "$key" in \#*) continue ;; esac
+		if [ "$key" = "$def" ]; then
+			marker="!${key} ${name}  (default)"
+		else
+			marker="!${key} ${name}"
+		fi
+		icon=$(engine_icon "$key" "$name")
+		if [ -z "$icon" -o "$icon" = NONE ]; then
+			icon="$fb"
+		fi
+		if [ -n "$icon" -a "$icon" != NONE ]; then
+			printf '%s\0display\x1f%s\x1finfo\x1f%s\x1ficon\x1f%s\n' "$key" "$marker" "$key" "$icon"
+		else
+			printf '%s\0display\x1f%s\x1finfo\x1f%s\n' "$key" "$marker" "$key"
+		fi
+	done < <(grep -v '^[[:space:]]*#' "$CONF" | grep -v '^[[:space:]]*$')
+}
+
+main() {
+	local retv="${ROFI_RETV:-0}" info="${ROFI_INFO:-}" q rest key query url def
+
+	case "$retv" in
+	1) # engine selected: make it the default
+		if [ -n "$info" ] && engine_url "$info" >/dev/null 2>&1; then
+			set_default "$info"
+		fi
+		return
+		;;
+	2) # custom input: perform the search
+		q="${1:-}"
+		[ -z "$q" ] && return
+		if [[ "$q" == \!* ]]; then
+			rest="${q#\!}"
+			key="${rest%% *}"
+			query=""
+			[[ "$rest" == *" "* ]] && query="${rest#* }"
+			url=$(engine_url "$key") || return
+			if [ -z "$query" ]; then
+				set_default "$key"
+				return
+			fi
+		else
+			def=$(default_key)
+			url=$(engine_url "$def") || return
+			query="$q"
+		fi
+		if [[ "$url" == *"%s"* ]]; then
+			url="${url/\%s/$(urlencode "$query")}"
+		else
+			url="$url $(urlencode "$query")"
+		fi
+		open_url "$url"
+		return
+		;;
+	esac
+
+	emit_list
+}
+
+main "$@"

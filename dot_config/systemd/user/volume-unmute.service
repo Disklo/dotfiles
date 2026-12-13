@@ -1,0 +1,13 @@
+[Unit]
+Description=Unmute default sink when volume changes externally while muted
+After=pipewire-pulse.service wireplumber.service
+Requires=pipewire-pulse.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/volume-unmute-watch.sh
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

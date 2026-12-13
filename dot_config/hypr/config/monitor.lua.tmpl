@@ -1,0 +1,24 @@
+-- ╔══════════════════════════════════════════════════════════════╗
+-- ║                    Monitor Configuration                    ║
+-- ╚══════════════════════════════════════════════════════════════╝
+
+-- Monitor wiki https://wiki.hyprland.org/Configuring/Monitors/
+
+hl.monitor({
+    output = "{{ .monitor }}",
+    mode = "1920x1080@143.86Hz",
+    position = "0x0",
+    scale = 1,
+    bitdepth = 10,
+})
+
+-- hl.config({
+--     xwayland = {
+--         force_zero_scaling = true,
+--     },
+-- })
+
+-- hl.env("GDK_SCALE", "2")
+
+-- Electron defaults to X11, auto detects Wayland
+hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")

@@ -1,0 +1,41 @@
+name: validate
+on: [push, pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y lua5.4 fish
+      - name: Install chezmoi
+        run: |
+          curl -fsSLO https://github.com/twpayne/chezmoi/releases/download/v2.75.0/chezmoi_2.75.0_linux_amd64.tar.gz
+          tar -xzf chezmoi_2.75.0_linux_amd64.tar.gz chezmoi
+          sudo mv chezmoi /usr/local/bin/
+      - name: Chezmoi config for templates
+        run: |
+          mkdir -p ~/.config/chezmoi
+          cat > ~/.config/chezmoi/chezmoi.toml <<'EOF'
+          [data]
+              name = "CI"
+              email = "ci@invalid"
+              monitor = "DP-1"
+              terminal = "foot"
+              filemanager = "thunar"
+              launcher = "rofi -show"
+          EOF
+      - name: Lua syntax
+        run: |
+          for f in dot_config/hypr/config/*.lua dot_config/hypr/hyprland.lua; do luac5.4 -p "$f"; done
+          for f in dot_config/hypr/config/*.lua.tmpl; do chezmoi execute-template < "$f" > /tmp/out.lua; luac5.4 -p /tmp/out.lua; done
+      - name: Shell syntax
+        run: |
+          find dot_config dot_local -type f \( -name 'executable_*' -o -name '*.sh' \) -exec bash -n {} +
+      - name: Fish syntax
+        run: chezmoi execute-template < dot_config/fish/config.fish.tmpl > /tmp/config.fish && fish -n /tmp/config.fish
+      - name: Rofi Python
+        run: python3 -m py_compile dot_config/rofi/scripts/executable_apps
+      - name: All templates render
+        run: find dot_config dot_local -name '*.tmpl' -print0 | while IFS= read -r -d '' f; do chezmoi execute-template < "$f" > /dev/null || exit 1; done
+      - name: Dry-run apply
+        run: chezmoi apply --dry-run --source=. --destination=/tmp/chezmoi-dest

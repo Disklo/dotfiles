@@ -129,17 +129,6 @@ yay -S adwsteamgtk
 ```
 Then open it and apply the built-in Gruvbox theme.
 
-**Spotify:** [Spicetify Text Theme](https://github.com/spicetify/spicetify-themes/tree/master/text)
-1. Install [Spicetify CLI](https://github.com/spicetify/spicetify-cli).
-2. Install [spicetify-themes](https://github.com/spicetify/spicetify-themes).
-3. Apply the "text" theme:
-```bash
-spicetify config current_theme text
-spicetify config color_scheme Gruvbox
-spicetify apply
-```
-Alternatively you could install the theme through the [Spicetify Marketplace](https://github.com/spicetify/marketplace).
-
 **Krita:**
 The color scheme is included in this repository at `~/.local/share/krita/color-schemes/gruvboxmaterial.colors`.
 1. Open Krita.

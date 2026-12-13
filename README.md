@@ -8,19 +8,19 @@ The following software is required to fully utilize the configurations provided 
 
 *   **Mangowm**: The default tiling window manager.
 *   **Hyprland**: Alternative tiling window manager.
-*   **xdg-desktop-portal-wlr**: `ScreenCast`/`Screenshot` portal backend for wlroots-based compositors such as MangoWM, required for screen sharing (OBS, browsers/Electron apps) on MangoWM.
-*   **PipeWire** and **WirePlumber**: audio/video server and session manager (wpctl), base of screen sharing.
+*   **xdg-desktop-portal-wlr**: `ScreenCast`/`Screenshot` portal backend for wlroots-based compositors, required for screensharing.
+*   **PipeWire** and **WirePlumber**
 *   **xdg-desktop-portal-gtk**: default portal dialog backend (file chooser) on Mango.
 *   **Waybar**: Status bar.
 *   **jq**: JSON for Waybar modules on Mango and helper scripts.
 *   **Grim** and **Slurp**: screen capture and region selection on Mango.
 *   **wl-clipboard**: copy screenshots to the clipboard.
-*   **wl-clip-persist**: keeps the clipboard after the owning program exits (startup on both compositors).
+*   **wl-clip-persist**: keeps the clipboard after the owning program exits.
 *   **SwayNC**: Notification daemon.
-*   **Rofi**: Application launcher used by both MangoWM and Hyprland (`dot_config/rofi/`).
-*   **Awww**: Wallpaper daemon used by both setups (see `wallpapermenu_awww.sh`).
+*   **Rofi**: Application launcher.
+*   **Awww**: Wallpaper daemon.
 *   **Hypridle**: Idle management daemon.
-*   **Swayidle** and **wlopm**: idle handling and monitor power-off on Mango (equivalent to Hypridle on Hyprland).
+*   **Swayidle** and **wlopm**: idle handling and monitor power-off on Mango.
 *   **Polkit-Gnome**: Authentication agent.
 *   **Gnome Keyring**: Secrets management.
 *   **Wlogout**: Logout menu.
@@ -30,13 +30,13 @@ The following software is required to fully utilize the configurations provided 
 *   **Wljoywake**: Prevent sleep on controller input.
 *   **NM-Applet**: Network Manager system tray applet.
 *   **Blueman**: Bluetooth manager.
-*   **Udiskie**: removable disk automounting (startup on both compositors).
+*   **Udiskie**: removable disk automounting.
 *   **Brightnessctl**: Screen brightness control.
 *   **Playerctl**: Media playback control.
 * 	**gsimplecal**: Calendar.
 *   **Imagepicker**: Front-end for the wallpaper selector script. (https://github.com/Disklo/imagepicker)
 *   **obs-cmd**: Command line tool for controlling OBS Studio.
-*   **xdg-terminal-exec**: default terminal for applications (see `xdg-terminals.list`).
+*   **xdg-terminal-exec**: default terminal for applications.
 *   **Foot**: Terminal emulator.
 *   **Fish**: Shell.
 *   **Starship**: Cross-shell prompt.
